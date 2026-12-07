@@ -49,12 +49,7 @@ def resolve_settings_profile(config: Mapping[str, Any], codexmgr_home: Path) -> 
     Returns:
         Default values with the selected profile layered over them.
     """
-    settings = config.get("settings", {})
-    if not isinstance(settings, Mapping):
-        raise CommandError("codexmgr.toml [settings] must be a table")
-    name = settings.get("profile", DEFAULT_PROFILE)
-    if not isinstance(name, str) or not name.strip():
-        raise CommandError("codexmgr.toml settings.profile must be a non-empty profile name")
+    name = settings_profile_name(config)
     profiles = load_settings_profiles(codexmgr_home)
     defaults = profiles.get(DEFAULT_PROFILE, {})
     if name == DEFAULT_PROFILE:
@@ -62,6 +57,24 @@ def resolve_settings_profile(config: Mapping[str, Any], codexmgr_home: Path) -> 
     if name not in profiles:
         raise CommandError(f"Settings profile '{name}' not found in {codexmgr_home / 'settings.toml'}")
     return _overlay(defaults, profiles[name])
+
+
+def settings_profile_name(config: Mapping[str, Any]) -> str:
+    """Return the project's selected profile name.
+
+    Args:
+        config: Project codexmgr configuration holding the optional selection.
+
+    Returns:
+        The explicit profile name or the automatic default.
+    """
+    settings = config.get("settings", {})
+    if not isinstance(settings, Mapping):
+        raise CommandError("codexmgr.toml [settings] must be a table")
+    name = settings.get("profile", DEFAULT_PROFILE)
+    if not isinstance(name, str) or not name.strip():
+        raise CommandError("codexmgr.toml settings.profile must be a non-empty profile name")
+    return name
 
 
 def select_settings_profile(config: MutableMapping[str, Any], name: str) -> None:

@@ -42,6 +42,9 @@ Screen {
     border: solid #3a4658;
     padding: 1;
 }
+#detail.settings-detail {
+    height: 6;
+}
 #status {
     height: 3;
     color: #aeb8c4;
@@ -58,6 +61,7 @@ SECTION_TITLES = {
     "packages": "Packages",
     "mcp": "MCP Servers",
     "guides": "Guides",
+    "settings": "Settings Profiles",
 }
 
 NAV_LABELS = [
@@ -70,6 +74,7 @@ NAV_LABELS = [
     "7 Packages",
     "8 MCP",
     "9 Guides",
+    "0 Settings Profiles",
     "",
     "space Cycle",
     "enter Open/close folder",
@@ -89,6 +94,7 @@ TUI_BINDINGS = [
     ("7", "section('packages')", "Packages"),
     ("8", "section('mcp')", "MCP"),
     ("9", "section('guides')", "Guides"),
+    ("0", "section('settings')", "Settings Profiles"),
     ("r", "refresh", "Refresh"),
     ("s", "save", "Save"),
     ("q", "quit", "Quit"),

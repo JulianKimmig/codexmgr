@@ -530,6 +530,10 @@ selection state, so an available child may still be copied through an enabled
 parent. Expanded folders and focus are preserved across selection changes and
 section switches.
 
+Press `0` for Settings Profiles. Highlight a profile and press `space` to
+stage it, then press `s` to save. Select `default` to return to automatic
+defaults. With `--no-sync`, Save records the selection for the next apply.
+
 ```bash
 codexmgr tui
 codexmgr tui --no-sync
