@@ -7,6 +7,7 @@ from .models import ManagedItem
 from .mutations import remove_agent, remove_hook, remove_rule
 from .package_refs import parse_package_value
 from .package_selection import set_package_selection
+from .settings_items import settings_items, stage_settings_profile
 from .state import StagedConfig
 from .guide_items import guide_items
 from ..guides.config import remove_guide
@@ -40,6 +41,8 @@ def items_for_section(staged: StagedConfig, section: str) -> tuple[list[ManagedI
         return package_items(staged), ""
     if section == "mcp":
         return mcp_items(staged)
+    if section == "settings":
+        return settings_items(staged)
     return [], ""
 
 
@@ -71,6 +74,9 @@ def set_section_selected(staged: StagedConfig, section: str, value: str, selecte
         set_package_selection(staged, value, selected)
     elif section == "mcp":
         staged.set_mcp_selected(value, selected)
+    elif section == "settings":
+        if selected:
+            stage_settings_profile(staged, value)
     else:
         raise CommandError(f"Unsupported TUI section: {section}")
 
@@ -128,6 +134,8 @@ def set_section_state(
         _set_package_state(staged, value, state)
     elif section == "mcp":
         staged.set_mcp_enabled(value, state == "enabled")
+    elif section == "settings":
+        set_section_selected(staged, section, value, state == "enabled")
     else:
         raise CommandError(f"Unsupported TUI section: {section}")
 
@@ -142,6 +150,8 @@ def _next_state(section: str, state: str) -> str:
     Returns:
         Next item state.
     """
+    if section == "settings":
+        return "enabled"
     if section not in TRI_STATE_SECTIONS:
         return "available" if state == "enabled" else "enabled"
     if state in {"available", "mixed"}:

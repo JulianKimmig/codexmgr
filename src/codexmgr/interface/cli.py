@@ -29,6 +29,7 @@ from ..packages.cli import run_package_command
 from ..project.apply import apply_project_config, setup_project
 from ..project.copy_conflicts import parse_copy_resolutions
 from ..project.sync import check_project_sync
+from ..settings.cli import run_settings_command
 from ..tui.cli import run_tui_command
 from .parser import build_parser
 from .copy_conflicts import build_cli_conflict_resolver, write_source_update_warning
@@ -216,6 +217,9 @@ def _dispatch(
 
     if args.command == "mcp":
         return run_mcp_command(args, cwd, codex_home, codexmgr_home, stdout)
+
+    if args.command == "settings":
+        return run_settings_command(args, cwd, codex_home, codexmgr_home, stdout)
 
     if args.command == "tui":
         return run_tui_command(args, cwd, codex_home, codexmgr_home)

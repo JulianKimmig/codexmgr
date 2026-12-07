@@ -138,10 +138,11 @@ file for you, and you can also edit it by hand when that is clearer.
 - `.codex/.gitignore`: preserves manual rules outside its managed block,
   ignores every unknown `.codex` entry by default, and explicitly exposes the
   codexmgr-owned files and directories listed below
-- `.codex/codexmgr.lock`: resolved AGENTS.md, agent, skill, hook, rule, and MCP
-  state
+- `.codex/codexmgr.lock`: resolved AGENTS.md, agent, skill, hook, rule, MCP, and
+  settings profile state
 - `.codex/config.toml`: project-local Codex config, including generated
-  `[[skills.config]]` entries and `[mcp_servers.<id>]` server definitions
+  profile settings, `[[skills.config]]` entries, and `[mcp_servers.<id>]` server
+  definitions
 - `.codex/hooks.json`: generated hook config for enabled reusable hook bundles
 - `.codex/hooks/<name>`: copied support files for enabled hook bundles
 - `.codex/agents/<name>.toml`: copied custom-agent definitions
@@ -160,9 +161,10 @@ The managed `AGENTS.md` block is:
 Manual content outside this block is preserved. If the block is missing,
 `codexmgr` appends it. If `AGENTS.md` is missing, `codexmgr` creates it.
 
-Known managed, source-backed skill files, reusable rule files, custom-agent
-TOML files, and hook support files receive additional local-edit protection. If
-one differs from its reusable source, interactive apply asks whether to keep
+Known managed, source-backed skill files, reusable rules and guides, custom-agent
+TOML files, and hook support files receive additional local-edit protection.
+Apply and sync checks treat LF and CRLF as equivalent in UTF-8 text files.
+If the content differs from its reusable source, interactive apply asks whether to keep
 the local file for this run, overwrite it from the source, update the shared
 source from the local file, or abort. Keeping local is temporary and prompts
 again on the next apply. Updating a source warns that other projects may share
@@ -172,15 +174,15 @@ Generated and composed outputs do not use these choices: the managed
 `AGENTS.md` block, `.codex/config.toml`, merged `.codex/hooks.json`,
 `.codex/.gitignore`, and `.codex/codexmgr.lock` keep their existing generation
 behavior. Extra local files in skill and hook overlay directories remain
-untouched. The project-local managed copy conflicts contract records the full
-scope and implementation map.
+untouched.
 
 ## Project Configuration
 
 `.codex/codexmgr.toml` can opt into each resource type independently. A minimal
 file may only contain `[agents_md]`; larger projects can add skills, custom
-agents, hooks, reusable rules, and MCP sources or overlays as needed. Package commands
-write those same tables rather than a separate package table.
+agents, hooks, reusable rules, and MCP sources or overlays as needed. Package
+commands update the resource tables and record explicit selections in
+`[package_selections]`.
 
 ```toml
 [agents_md]
@@ -208,6 +210,44 @@ env_vars = ["BROWSER_ENV"]
 Mutating commands run `apply` automatically unless `--no-sync` is passed. If
 you edit `.codex/codexmgr.toml` by hand, run `codexmgr apply` or
 `codexmgr apply --check` afterwards.
+
+## Codex Settings Profiles
+
+Define reusable Codex settings in `$CODEXMGR_HOME/settings.toml`. The optional
+`default` profile supplies defaults to managed projects. Add a named profile
+for projects that need different values.
+
+```toml
+[profiles.default]
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+
+[profiles.manual-review]
+approvals_reviewer = "user"
+```
+
+```bash
+codexmgr settings list
+codexmgr settings use manual-review
+codexmgr settings use manual-review --no-sync
+codexmgr settings use default
+```
+
+`settings use` remembers the named profile in the current project's
+`.codex/codexmgr.toml` and applies it. Use `--no-sync` to save the selection and
+apply it later. `settings use default` clears the named selection and returns
+the project to automatic defaults. A named selection requires that profile in
+the manager home wherever you apply the project.
+
+Apply uses existing project values first, then the named profile, then the
+default profile. Nested tables combine by key. Each array is treated as a single
+value. Use the existing skill and MCP commands to configure `skills.config`
+and `mcp_servers`.
+
+Apply writes the resulting values to `.codex/config.toml`. When a profile
+changes, apply refreshes values it previously generated and preserves edits
+made in the project config. Use `codexmgr apply --diff` to preview changes.
 
 ## Reference Resolution
 
@@ -352,7 +392,8 @@ and records managed ownership in the same apply. Neither choice is automatic.
 
 ## Packages
 
-Packages are reusable bundles of snippets, agents, hooks, skills, rules, and guides.
+Packages bundle reusable snippets, agents, hooks, skills, rules, guides, and MCP
+sources.
 They resolve from `$CODEXMGR_HOME/packages/<name>/config.toml`.
 
 A package config is a TOML document with root lists and optional profile tables:
@@ -364,6 +405,7 @@ hooks = ["repo-rules"]
 skills = ["repo-rule-manager"]
 rules = ["react/"]
 guides = ["games/general/"]
+mcp = ["browsermcp"]
 [profiles.strict]
 agentsmd = ["strict-coding"]
 agents = ["strict-agent"]
@@ -371,10 +413,33 @@ hooks = ["strict-rules"]
 skills = ["strict-review"]
 rules = ["python/testing.md"]
 guides = ["games/advanced/performance.md"]
+mcp = ["context7"]
 ```
 
 The `agents` list enables custom agents from
 `$CODEXMGR_HOME/agents/<name>.toml`.
+
+Use `packages` to include other packages by name. A `programming` package
+can include `changelog` at the root and add `python-checks` when the Python
+profile is selected.
+
+```toml
+packages = ["changelog"]
+
+[profiles.python]
+packages = ["python-checks"]
+```
+
+Each include contributes the included package's root entries and follows its
+own includes recursively. A section's entries come first, followed by its
+includes in declaration order. Repeated resources are applied once. Select
+profiles explicitly to apply their entries and includes.
+
+The `mcp` list takes reusable source names from
+`$CODEXMGR_HOME/mcp/<name>.toml`. Enabling a package adds its sources to
+`[mcp].enabled`. Set project-specific server settings in
+`[mcp.servers.<id>]` in `.codex/codexmgr.toml`. Temporary package launches
+also load the selected sources for the session.
 
 The `skills` list accepts individual skills and store-relative folder groups
 ending in `/`, in both the root package and profiles. For example, a Phaser
@@ -404,9 +469,11 @@ snapshotting, so unrelated links cannot be changed by restoration.
 `.codex/codexmgr.toml` as if the corresponding resource commands had been run.
 
 `codexmgr package disable <name>` removes package `AGENTS.md` entries when
-present and disables the package skills, hooks, agents, rules, and guides. Package state
-is not tracked separately; the resulting project config tables remain the
-source of truth.
+present and disables any unshared package skills, hooks, agents, rules, guides,
+and MCP sources. Resources also used by another explicitly enabled package
+or profile stay active. Re-enable packages already in use to record their
+selections for shared-resource protection. Re-enabling records added resources,
+and disabling uses the recorded contributions even if a manifest has changed.
 
 Profiles are merged with the root package entries:
 
@@ -462,6 +529,10 @@ Clearing a selector restores inherited parent behavior. Labels show explicit
 selection state, so an available child may still be copied through an enabled
 parent. Expanded folders and focus are preserved across selection changes and
 section switches.
+
+Press `0` for Settings Profiles. Highlight a profile and press `space` to
+stage it, then press `s` to save. Select `default` to return to automatic
+defaults. With `--no-sync`, Save records the selection for the next apply.
 
 ```bash
 codexmgr tui
@@ -670,11 +741,13 @@ The wrapper links the global authentication file into
 non-empty and otherwise uses `.codex/auth.json` under `HOME` or the platform's
 default user home when `HOME` is unset or empty. A missing auth source
 produces a warning but does not stop Codex, which can then authenticate within
-the project runtime home. If Windows denies permission to create the auth link,
-the wrapper continues with project-local authentication. Sign in for the
-project if Codex prompts you, or enable Developer Mode in Windows Settings to
-allow symlinks. In an interactive terminal, the warning waits for Enter before
-Codex opens.
+the project runtime home. If the OS cannot create the symlink, the wrapper
+continues and preserves any existing project auth. It reports the OS reason
+for unexpected failures. For known Windows permission errors, it warns if
+project auth is missing. Sign in for the project if Codex prompts you.
+When the warning identifies a missing symlink privilege, Windows Developer Mode
+can allow symlink creation. In an interactive terminal, the warning waits for
+Enter before Codex opens if project auth is missing.
 
 Use `--simple` immediately after `codex` to run the basic command without
 applying project state, changing the child `CODEX_HOME`, or managing an auth

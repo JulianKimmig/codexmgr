@@ -6,6 +6,7 @@ from ..commands.navigation import add_cd_arguments
 from .parsers.agents import add_agents_parser
 from .parsers.guides import add_guides_parser
 from .parsers.mcp import add_mcp_parser
+from .parsers.settings import add_settings_parser
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -29,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_guides_parser(subparsers)
     _add_package_parser(subparsers)
     add_mcp_parser(subparsers, _add_no_sync_argument)
+    add_settings_parser(subparsers, _add_no_sync_argument)
     _add_tui_parser(subparsers)
     _add_init_template_parser(subparsers)
     subparsers.add_parser("doctor", help="Check project configuration health")

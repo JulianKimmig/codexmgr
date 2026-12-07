@@ -186,6 +186,9 @@ class CodexMgrTui(TuiSaveFlowMixin, App[int]):
             self._status = f"ERROR {exc}"
             self._refresh_view()
             return
+        if self.section == "settings" and (enabled or disabled):
+            self._refresh_view(next(iter(enabled or disabled)))
+            return
         self._refresh_status()
 
     def _refresh_view(self, selection_value: str | None = None) -> None:
@@ -211,6 +214,7 @@ class CodexMgrTui(TuiSaveFlowMixin, App[int]):
                 items,
                 selection_value,
             )
+            detail.set_class(self.section == "settings", "settings-detail")
             detail.update(
                 detail_text(
                     self.section,
