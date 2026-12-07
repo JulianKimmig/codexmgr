@@ -7,7 +7,7 @@ from typing import TextIO
 
 from .apply import build_project_state, build_project_state_from_config
 from .state import GeneratedFile, ProjectBuild
-from .copy_conflicts import ManagedCopyFile
+from .copy_conflicts import ManagedCopyFile, copy_contents_match
 
 
 @dataclass(frozen=True)
@@ -210,11 +210,11 @@ def _copy_file_diff(cwd: Path, copy_file: ManagedCopyFile) -> FileDiff | None:
         copy_file: Expected managed copy file.
 
     Returns:
-        File diff, or None when current bytes match.
+        File diff, or None when the current content matches.
     """
     current_exists = copy_file.path.exists()
     current = copy_file.path.read_bytes() if current_exists else b""
-    if current_exists and current == copy_file.content:
+    if current_exists and copy_contents_match(current, copy_file.content):
         return None
     current_text, current_binary = _decode_bytes(current)
     expected_text, expected_binary = _decode_bytes(copy_file.content)

@@ -160,9 +160,10 @@ The managed `AGENTS.md` block is:
 Manual content outside this block is preserved. If the block is missing,
 `codexmgr` appends it. If `AGENTS.md` is missing, `codexmgr` creates it.
 
-Known managed, source-backed skill files, reusable rule files, custom-agent
-TOML files, and hook support files receive additional local-edit protection. If
-one differs from its reusable source, interactive apply asks whether to keep
+Known managed, source-backed skill files, reusable rules and guides, custom-agent
+TOML files, and hook support files receive additional local-edit protection.
+Apply and sync checks treat LF and CRLF as equivalent in UTF-8 text files.
+If the content differs from its reusable source, interactive apply asks whether to keep
 the local file for this run, overwrite it from the source, update the shared
 source from the local file, or abort. Keeping local is temporary and prompts
 again on the next apply. Updating a source warns that other projects may share
@@ -172,8 +173,7 @@ Generated and composed outputs do not use these choices: the managed
 `AGENTS.md` block, `.codex/config.toml`, merged `.codex/hooks.json`,
 `.codex/.gitignore`, and `.codex/codexmgr.lock` keep their existing generation
 behavior. Extra local files in skill and hook overlay directories remain
-untouched. The project-local managed copy conflicts contract records the full
-scope and implementation map.
+untouched.
 
 ## Project Configuration
 

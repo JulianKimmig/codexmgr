@@ -4,6 +4,10 @@ This file records changes to the codexmgr Python package and CLI. codexmgr uses 
 
 ## Unreleased
 
+### Fixed
+
+- Apply and sync checks accept LF and CRLF line endings in otherwise identical UTF-8 managed copies.
+
 ## 0.6.0 - 2026-11-26
 
 ### Added

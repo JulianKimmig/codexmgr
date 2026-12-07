@@ -56,8 +56,30 @@ ConflictResolver = Callable[[CopyConflict], CopyResolution]
 SourceUpdateReporter = Callable[[CopyConflict], None]
 
 
+def copy_contents_match(current: bytes, expected: bytes) -> bool:
+    """Compare managed copy bytes, allowing LF and CRLF in UTF-8 text.
+
+    Args:
+        current: Bytes read from the project-local copy.
+        expected: Bytes read from the shared source.
+
+    Returns:
+        True for exact matches or text that differs only in LF and CRLF endings.
+    """
+    if current == expected:
+        return True
+    normalized = current.replace(b"\r\n", b"\n")
+    if normalized != expected.replace(b"\r\n", b"\n") or b"\0" in normalized:
+        return False
+    try:
+        normalized.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
 def find_copy_conflicts(copy_files: Iterable[ManagedCopyFile]) -> list[CopyConflict]:
-    """Return existing copied targets whose bytes differ from their sources.
+    """Return existing copied targets whose contents differ from their sources.
 
     Args:
         copy_files: Expected one-to-one source-backed copy files.
@@ -70,7 +92,7 @@ def find_copy_conflicts(copy_files: Iterable[ManagedCopyFile]) -> list[CopyConfl
         if not copy_file.path.is_file():
             continue
         target_content = copy_file.path.read_bytes()
-        if target_content == copy_file.content:
+        if copy_contents_match(target_content, copy_file.content):
             continue
         conflicts.append(
             CopyConflict(
