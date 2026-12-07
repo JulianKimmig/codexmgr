@@ -138,10 +138,11 @@ file for you, and you can also edit it by hand when that is clearer.
 - `.codex/.gitignore`: preserves manual rules outside its managed block,
   ignores every unknown `.codex` entry by default, and explicitly exposes the
   codexmgr-owned files and directories listed below
-- `.codex/codexmgr.lock`: resolved AGENTS.md, agent, skill, hook, rule, and MCP
-  state
+- `.codex/codexmgr.lock`: resolved AGENTS.md, agent, skill, hook, rule, MCP, and
+  settings profile state
 - `.codex/config.toml`: project-local Codex config, including generated
-  `[[skills.config]]` entries and `[mcp_servers.<id>]` server definitions
+  profile settings, `[[skills.config]]` entries, and `[mcp_servers.<id>]` server
+  definitions
 - `.codex/hooks.json`: generated hook config for enabled reusable hook bundles
 - `.codex/hooks/<name>`: copied support files for enabled hook bundles
 - `.codex/agents/<name>.toml`: copied custom-agent definitions
@@ -209,6 +210,44 @@ env_vars = ["BROWSER_ENV"]
 Mutating commands run `apply` automatically unless `--no-sync` is passed. If
 you edit `.codex/codexmgr.toml` by hand, run `codexmgr apply` or
 `codexmgr apply --check` afterwards.
+
+## Codex Settings Profiles
+
+Define reusable Codex settings in `$CODEXMGR_HOME/settings.toml`. The optional
+`default` profile supplies defaults to managed projects. Add a named profile
+for projects that need different values.
+
+```toml
+[profiles.default]
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+
+[profiles.manual-review]
+approvals_reviewer = "user"
+```
+
+```bash
+codexmgr settings list
+codexmgr settings use manual-review
+codexmgr settings use manual-review --no-sync
+codexmgr settings use default
+```
+
+`settings use` remembers the named profile in the current project's
+`.codex/codexmgr.toml` and applies it. Use `--no-sync` to save the selection and
+apply it later. `settings use default` clears the named selection and returns
+the project to automatic defaults. A named selection requires that profile in
+the manager home wherever you apply the project.
+
+Apply uses existing project values first, then the named profile, then the
+default profile. Nested tables combine by key. Each array is treated as a single
+value. Use the existing skill and MCP commands to configure `skills.config`
+and `mcp_servers`.
+
+Apply writes the resulting values to `.codex/config.toml`. When a profile
+changes, apply refreshes values it previously generated and preserves edits
+made in the project config. Use `codexmgr apply --diff` to preview changes.
 
 ## Reference Resolution
 

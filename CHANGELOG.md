@@ -4,6 +4,10 @@ This file records changes to the codexmgr Python package and CLI. codexmgr uses 
 
 ## Unreleased
 
+### Added
+
+- Define reusable Codex settings in `$CODEXMGR_HOME/settings.toml` and select a profile with `codexmgr settings use`. Apply fills in defaults and preserves explicit project values.
+
 ### Fixed
 
 - Apply and sync checks accept LF and CRLF line endings in otherwise identical UTF-8 managed copies.

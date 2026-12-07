@@ -6,6 +6,8 @@ from typing import Any
 
 from ..core.paths import lock_path
 from ..core.toml_io import load_optional_toml_file
+from ..settings.apply import apply_settings_defaults
+from ..settings.profiles import resolve_settings_profile
 from ..skills.copies import expected_copy_files
 from .config import load_required_project_config
 from .generated import (
@@ -53,6 +55,7 @@ def build_project_state_from_config(
         Expected generated project state for the supplied configuration.
     """
     previous_lock = load_optional_toml_file(lock_path(cwd))
+    settings_defaults = resolve_settings_profile(config, codexmgr_home)
     resolution = resolve_project_components(
         config,
         cwd,
@@ -77,6 +80,9 @@ def build_project_state_from_config(
         resolution.mcp,
         resolution.guides,
     )
+    settings_lock = apply_settings_defaults(codex_config, settings_defaults, previous_lock)
+    if settings_lock:
+        lock_data["settings"] = settings_lock
     for family in ("guides", "rules"):
         if family in config:
             remembered = project_only_refs(previous_lock, family)
